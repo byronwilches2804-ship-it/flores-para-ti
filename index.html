@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerberas para ti ❤️</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime&family=Poppins:wght@300;600&display=swap');
+
+        body {
+            margin: 0;
+            background-color: #fdfaf6;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #pantalla-inicio {
+            position: absolute;
+            z-index: 100;
+        }
+
+        #boton-empezar {
+            background: #ff85a2;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: 0.3s;
+        }
+
+        #boton-empezar:hover { transform: scale(1.1); background: #ff4d7d; }
+
+        .oculto { display: none !important; }
+
+        #contenido-principal {
+            width: 100%;
+            height: 100%;
+            display: flex;
+        }
+
+        .columna-izquierda {
+            width: 45%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px;
+            border-right: 1px solid #eee;
+        }
+
+        .contenedor-texto {
+            font-family: 'Courier Prime', monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        .contenedor-contador {
+            text-align: center;
+            border-top: 1px solid #ff85a2;
+            padding-top: 20px;
+        }
+
+        #contador { color: #d63384; font-size: 1.6rem; }
+
+        .columna-derecha {
+            width: 55%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 20px;
+        }
+
+        #canvas-arbol {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-inicio">
+        <button id="boton-empezar">🌸 Haz clic aquí</button>
+    </div>
+
+    <div id="contenido-principal" class="oculto">
+        <div class="columna-izquierda">
+            <div class="contenedor-texto">
+                <p id="texto-maquina"></p>
+            </div>
+            <div class="contenedor-contador">
+                <p>Nuestro tiempo juntos...</p>
+                <h2 id="contador">0 días 00:00:00</h2>
+            </div>
+        </div>
+
+        <div class="columna-derecha">
+            <canvas id="canvas-arbol"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const boton = document.getElementById('boton-empezar');
+        const mensaje = "Para el amor de mi vida:\nCada gerbera en este árbol representa un momento feliz a tu lado.\n\n- Te amo infinitamente -";
+        const fechaInicio = new Date(2025, 2, 22, 0, 0, 0).getTime(); 
+
+        const canvas = document.getElementById('canvas-arbol');
+        const ctx = canvas.getContext('2d');
+        const coloresGerberas = ['#ff4d7d', '#ff85a2', '#d63384', '#ff0000', '#ff6b81'];
+        const colorTronco = "#4b3621";
+        let queue = [];
+
+        boton.addEventListener('click', () => {
+            document.getElementById('pantalla-inicio').classList.add('oculto');
+            document.getElementById('contenido-principal').classList.remove('oculto');
+            iniciarCanvas();
+            escribirTexto();
+            iniciarContador();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            iniciarAnimacionArbol();
+        });
+
+        function iniciarCanvas() {
+            const parent = canvas.parentElement;
+            canvas.width = parent.offsetWidth;
+            canvas.height = parent.offsetHeight;
+        }
+
+        function iniciarAnimacionArbol() {
+            const startX = canvas.width / 2;
+            const startY = canvas.height - 10; 
+            const startLen = 90;
+            const startAngle = -90;
+            const startWidth = 14;
+
+            queue = [];
+            addRamaToQueue(startX, startY, startLen, startAngle, startWidth);
+            requestAnimationFrame(procesarCola);
+        }
+
+        function addRamaToQueue(x, y, len, angle, width) {
+            queue.push({ x, y, len, angle, width });
+        }
+
+        function procesarCola() {
+            let ramasPorFrame = 3; 
+            for(let i = 0; i < ramasPorFrame && queue.length > 0; i++) {
+                const { x, y, len, angle, width } = queue.shift();
+                const radians = angle * (Math.PI / 180);
+                const x2 = x + Math.cos(radians) * len;
+                const y2 = y + Math.sin(radians) * len;
+
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = colorTronco;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                if (len < 10) {
+                    ctx.save();
+                    ctx.translate(x2, y2);
+                    dibujarGerbera();
+                    ctx.restore();
+                } else {
+                    let bias = (x2 - canvas.width / 2) / (canvas.width / 2);
+                    addRamaToQueue(x2, y2, len * 0.77, angle - (20 + (bias * 4)), width * 0.7);
+                    addRamaToQueue(x2, y2, len * 0.77, angle + (20 - (bias * 4)), width * 0.7);
+                }
+            }
+            if (queue.length > 0) requestAnimationFrame(procesarCola);
+        }
+
+        function dibujarGerbera() {
+            const petalos = 12;
+            const radio = 8.5;
+            const colorAzar = coloresGerberas[Math.floor(Math.random() * coloresGerberas.length)];
+            ctx.fillStyle = colorAzar;
+            for (let i = 0; i < petalos; i++) {
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 3, radio, (i * (360 / petalos)) * Math.PI / 180, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(0, 0, 3, 0, Math.PI * 2);
+            ctx.fillStyle = "#331a00";
+            ctx.fill();
+        }
+
+        function escribirTexto() {
+            let i = 0;
+            const elem = document.getElementById('texto-maquina');
+            elem.innerHTML = "";
+            function type() {
+                if (i < mensaje.length) {
+                    elem.innerHTML += mensaje.charAt(i) === '\n' ? '<br>' : mensaje.charAt(i);
+                    i++;
+                    setTimeout(type, 55); 
+                }
+            }
+            type();
+        }
+
+        function iniciarContador() {
+            setInterval(() => {
+                const ahora = new Date().getTime();
+                const diff = ahora - fechaInicio;
+                const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const h = String(Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+                const m = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+                const s = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
+                document.getElementById('contador').innerHTML = `${d} días ${h}:${m}:${s}`;
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
